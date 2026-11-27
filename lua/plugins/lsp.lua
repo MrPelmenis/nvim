@@ -108,19 +108,52 @@ return {
                 end,
 
                 -- Specific handler for Rust
+                -- Specific handler for Rust
+                -- Specific handler for Rust
                 ["rust_analyzer"] = function()
                     require("lspconfig").rust_analyzer.setup({
                         capabilities = capabilities,
+
                         settings = {
                             ["rust-analyzer"] = {
-                                checkOnSave = {
+                                checkOnSave = true,
+
+                                check = {
                                     command = "clippy",
+                                    workspace = true,
+                                    allTargets = true,
                                 },
+
+                                cargo = {
+                                    allTargets = true,
+                                },
+
                                 diagnostics = {
                                     enable = true,
                                 },
-                            }
-                        }
+
+                                procMacro = {
+                                    enable = true,
+                                },
+
+                                lens = {
+                                    enable = true,
+
+                                    debug = { enable = true },
+                                    implementations = { enable = true },
+
+                                    references = {
+                                        adt = { enable = true },
+                                        enumVariant = { enable = true },
+                                        method = { enable = true },
+                                        trait = { enable = true },
+                                    },
+
+                                    run = { enable = true },
+                                    updateTest = { enable = true },
+                                },
+                            },
+                        },
                     })
                 end,
 
@@ -151,16 +184,21 @@ return {
                 severity_setting = { min = vim.diagnostic.severity.WARN }
             end
 
-            vim.diagnostic.reset()
+            -- NOTE: removed vim.diagnostic.reset(); it wipes all diagnostics and the
+            -- LSP won't resend them until the next edit, so toggling could leave you
+            -- with nothing on screen.
+
+            local inline = vim.g.lsp_inline_errors_enabled
 
             vim.diagnostic.config({
                 update_in_insert = vim.g.lsp_inline_errors_update_in_insert,
                 severity_sort = true,
-                virtual_text = vim.g.lsp_inline_errors_enabled and {
+                -- every diagnostic on its own row, no truncation, no limit
+                virtual_lines = inline and {
                     severity = severity_setting,
-                    spacing = 2,
-                    source = "if_many",
+                    current_line = false, -- false = show for ALL lines, not just the cursor line
                 } or false,
+                virtual_text = false,     -- would duplicate virtual_lines
                 signs = { severity = severity_setting },
                 underline = { severity = severity_setting },
                 float = {
@@ -379,7 +417,14 @@ return {
                 vim.keymap.set('n', '<leader>vws', function() vim.lsp.buf.workspace_symbol() end, opts)
                 vim.keymap.set('n', '<leader>vd', function() vim.diagnostic.open_float() end, opts)
                 vim.keymap.set('n', '<leader>vrn', function() vim.lsp.buf.rename() end, opts)
-                vim.keymap.set('n', '<leader>vca', function() vim.lsp.buf.code_action() end, opts)
+                vim.keymap.set('v', '<leader>vca', function()
+                    vim.lsp.buf.code_action({
+                        range = {
+                            ["start"] = vim.api.nvim_buf_get_mark(0, "<"),
+                            ["end"] = vim.api.nvim_buf_get_mark(0, ">"),
+                        },
+                    })
+                end, opts)
                 vim.keymap.set('n', 'K', function() vim.lsp.buf.hover() end, opts)
 
                 vim.keymap.set('n', '<leader>k', function()
