@@ -194,11 +194,12 @@ return {
                 update_in_insert = vim.g.lsp_inline_errors_update_in_insert,
                 severity_sort = true,
                 -- every diagnostic on its own row, no truncation, no limit
-                virtual_lines = inline and {
-                    severity = severity_setting,
-                    current_line = false, -- false = show for ALL lines, not just the cursor line
-                } or false,
-                virtual_text = false,     -- would duplicate virtual_lines
+                -- virtual_lines = inline and {
+                --     severity = severity_setting,
+                --     current_line = false, -- false = show for ALL lines, not just the cursor line
+                -- } or false,
+                virtual_lines = false,
+                virtual_text = true, -- would duplicate virtual_lines
                 signs = { severity = severity_setting },
                 underline = { severity = severity_setting },
                 float = {
